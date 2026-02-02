@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta charset="UTF-8">
+    <title>إدارة المستخدمين</title>
+
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+    <style>
+        /* نافذة تسجيل الدخول */
+        #loginOverlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 10000;
+        }
+
+        .login-container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            width: 90%;
+            max-width: 400px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.3);
+            text-align: center;
+        }
+
+        .login-container h2 {
+            color: #2c7be5;
+            margin-bottom: 20px;
+            font-size: 24px;
+        }
+
+        .login-input {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 16px;
+            box-sizing: border-box;
+        }
+
+        .login-btn {
+            background: #2c7be5;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 6px;
+            font-size: 16px;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 10px;
+            transition: background 0.3s;
+        }
+
+        .login-btn:hover {
+            background: #1a5fc1;
+        }
+
+        .login-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .error-message {
+            color: #dc3545;
+            margin-top: 10px;
+            padding: 10px;
+            background: #ffe6e6;
+            border-radius: 5px;
+            display: none;
+        }
+
+        .not-admin-error {
+            color: #ff9800;
+            margin-top: 10px;
+            padding: 10px;
+            background: #fff3e0;
+            border-radius: 5px;
+            display: none;
+        }
+
+        .login-footer {
+            margin-top: 20px;
+            color: #666;
+            font-size: 14px;
+        }
+
+        /* إخفاء المحتوى الرئيسي حتى يتم تسجيل الدخول */
+        .main-content {
+            display: none;
+        }
+
+        body {
+            font-family: Tahoma, Arial;
+            background: #f4f6f9;
+            margin: 0;
+            padding: 15px;
+        }
+
+        /* العنوان */
+        h1 {
+            font-size: 22px;
+            margin-bottom: 10px;
+        }
+
+        /* شريط التنقل العلوي */
+        .admin-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #2c7be5;
+        }
+
+        .admin-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .user-badge {
+            background: #e3f2fd;
+            padding: 8px 15px;
+            border-radius: 20px;
+            color: #2c7be5;
+            font-weight: bold;
+        }
+
+        .logout-btn {
+            background: #dc3545;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .logout-btn:hover {
+            background: #c82333;
+        }
+
+        /* الشريط العلوي */
+        .top-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 20px;
+            align-items: center;
+        }
+
+        .search-container {
+            flex: 1;
+            min-width: 220px;
+            position: relative;
+        }
+
+        .top-bar input {
+            width: 100%;
+            padding: 10px 40px 10px 10px;
+            font-size: 16px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #666;
+        }
+
+        /* لف الجدول */
+        .table-wrapper {
+            overflow-x: auto;
+            background: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        /* الجدول */
+        table {
+            width: 100%;
+            min-width: 1200px;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: center;
+            white-space: nowrap;
+        }
+
+        th {
+            background: #2c7be5;
+            color: #fff;
+            font-size: 14px;
+        }
+
+        td {
+            font-size: 14px;
+        }
+
+        /* خلايا قابلة للتعديل */
+        td[contenteditable] {
+            background: #fff8dc;
+            outline: none;
+        }
+
+        td[contenteditable]:focus {
+            background: #fff0c2;
+            border: 2px solid #2c7be5;
+        }
+
+        /* الأزرار */
+        .save-btn, .delete-btn {
+            padding: 6px 12px;
+            font-size: 14px;
+            border-radius: 6px;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .save-btn {
+            background: #28a745;
+            color: #fff;
+            margin-right: 5px;
+        }
+
+        .save-btn:hover {
+            background: #218838;
+        }
+
+        .delete-btn {
+            background: #dc3545;
+            color: #fff;
+        }
+
+        .delete-btn:hover {
+            background: #c82333;
+        }
+
+        /* 📱 الموبايل */
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 18px;
+            }
+
+            th, td {
+                padding: 6px;
+                font-size: 13px;
+            }
+
+            .save-btn, .delete-btn {
+                padding: 8px 12px;
+                font-size: 15px;
+            }
+            
+            .admin-header {
+                flex-direction: column;
+                gap: 10px;
+            }
+            
+            .admin-info {
+                width: 100%;
+                justify-content: space-between;
+            }
+        }
+
+        /* 📱 شاشات صغيرة جداً */
+        @media (max-width: 480px) {
+            body {
+                padding: 10px;
+            }
+
+            .top-bar input {
+                font-size: 15px;
+            }
+        }
+        
+        /* تثبيت رأس الجدول */
+        thead th {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            background: #2c7be5;
+        }
+        
+        .table-wrapper {
+            max-height: 70vh;
+            overflow: auto;
+        }
+        
+        /* شاشة اللودنج */
+        #loadingOverlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(255, 255, 255, 0.9);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+        }
+
+        /* الدائرة */
+        .loader {
+            width: 55px;
+            height: 55px;
+            border: 6px solid #ddd;
+            border-top: 6px solid #2c7be5;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        .loading-text {
+            margin-top: 12px;
+            font-size: 16px;
+            color: #333;
+        }
+
+        /* حركة الدوران */
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+        .userstate-select {
+    padding: 6px 10px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    background: white;
+    font-size: 14px;
+    width: 100%;
+    box-sizing: border-box;
+    cursor: pointer;
+}
+
+.userstate-select:focus {
+    outline: none;
+    border-color: #2c7be5;
+    box-shadow: 0 0 0 2px rgba(44, 123, 229, 0.2);
+}
+
+/* تلوين الخيارات */
+.userstate-select option[value="Admin"] {
+    background-color: #e3f2fd;
+    color: #1565c0;
+}
+
+.userstate-select option[value="Employer"] {
+    background-color: #e8f5e9;
+    color: #2e7d32;
+}
+
+.userstate-select option[value="Delete"] {
+    background-color: #ffebee;
+    color: #c62828;
+}
+    </style>
+</head>
+<body>
+
+<!-- نافذة تسجيل الدخول -->
+<div id="loginOverlay">
+    <div class="login-container">
+        <h2><i class="fas fa-lock"></i> تسجيل الدخول للإدارة</h2>
+        <input type="tel" 
+               id="loginPhone" 
+               class="login-input" 
+               placeholder="رقم الهاتف"
+               maxlength="15">
+        <input type="password" 
+               id="loginPassword" 
+               class="login-input" 
+               placeholder="كلمة المرور">
+        <button id="loginBtn" class="login-btn">
+            <i class="fas fa-sign-in-alt"></i> دخول
+        </button>
+        <div id="loginError" class="error-message">
+            ❌ خطأ في رقم الهاتف أو كلمة المرور
+        </div>
+        <div id="notAdminError" class="not-admin-error">
+            ⚠️ ليس لديك صلاحية الدخول لهذه الصفحة. المسموح للمشرفين فقط.
+        </div>
+        <div class="login-footer">
+            <i class="fas fa-info-circle"></i> مسموح فقط للمستخدمين بحالة "Admin"
+        </div>
+    </div>
+</div>
+
+<!-- المحتوى الرئيسي (يظهر فقط بعد تسجيل الدخول) -->
+<div class="main-content">
+    <div class="admin-header">
+        <h1><i class="fas fa-users-cog"></i> لوحة إدارة المستخدمين</h1>
+        <div class="admin-info">
+            <span class="user-badge" id="currentUserBadge">
+                <i class="fas fa-user-shield"></i> مسؤول
+            </span>
+            <button id="logoutBtn" class="logout-btn">
+                <i class="fas fa-sign-out-alt"></i> تسجيل الخروج
+            </button>
+        </div>
+    </div>
+
+    <div class="top-bar">
+        <div class="search-container">
+            <input type="text" id="searchInput" placeholder="بحث برقم ID أو الهاتف أو الاسم">
+            <i class="fas fa-search search-icon"></i>
+        </div>
+    </div>
+    
+    <!-- شاشة التحميل -->
+    <div id="loadingOverlay">
+        <div class="loader"></div>
+        <div class="loading-text">جاري تحميل البيانات...</div>
+    </div>
+    
+    <div class="table-wrapper">
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+    <th>الاسم</th>
+    <th>الهاتف</th>
+    <th>حالة المستخدم</th> <!-- العمود الجديد -->
+    <th>الحالة</th>
+    <th>كلمة المرور</th>
+    <th>العنوان</th>
+    <th>Total</th>
+    <th>Active</th>
+    <th>UnActive</th>
+    <th>Expired</th>
+    <th>Delete</th>
+    <th>Add</th>
+    <th>إجراءات</th>
+                </tr>
+            </thead>
+            <tbody id="usersTableBody"></tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+const LOGIN_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbw_E5SYdG5DiVjvHqKYLvhdw4P3PrPgCns08HkgcHLM9u0BbwWV42D3gA5LrGbbZi0/exec';
+const GET_USERS_SCRIPT = 'https://script.google.com/macros/s/AKfycbw72yhg40HngOinPmj8HmQSUrEFfZoishVXxdROX7U_eBQiXscbP0jIlQPdE6BKItmg/exec';
+const GET_USERSUPDele_SCRIPT = 'https://script.google.com/macros/s/AKfycbxpQklCi3EcNL6E3AshVhEUn2erf5x7peuMPeeZE_aaemzjDRb6vUEMWlXGT_UxTuUC/exec';
+
+let users = [];
+let currentUser = null;
+
+// دالة لعرض/إخفاء شاشة التحميل
+function showLoading(show, message = 'جاري التحميل...') {
+    const loadingOverlay = document.getElementById('loadingOverlay');
+    const loadingText = document.querySelector('.loading-text');
+    
+    if (show) {
+        loadingText.textContent = message;
+        loadingOverlay.style.display = 'flex';
+    } else {
+        loadingOverlay.style.display = 'none';
+    }
+}
+
+// دالة للتحقق من بيانات تسجيل الدخول من Google Sheets
+async function verifyLoginFromGoogleSheets(phone, password) {
+    try {
+        showLoading(true, 'جاري التحقق من بيانات الدخول...');
+        
+        // إضافة timestamp لمنع التخزين المؤقت
+        const url = LOGIN_SCRIPT_URL + '?action=login&phone=' + encodeURIComponent(phone) + 
+                   '&password=' + encodeURIComponent(password) + '&t=' + new Date().getTime();
+        
+        const response = await fetch(url);
+        
+        if (!response.ok) {
+            throw new Error(`خطأ في الخادم: ${response.status}`);
+        }
+        
+        const data = await response.json();
+        console.log('استجابة التحقق:', data);
+        
+        if (data && data.success === true) {
+            return {
+                success: true,
+                userData: data.userData
+            };
+        } else {
+            return {
+                success: false,
+                message: data.message || 'رقم الهاتف أو كلمة المرور غير صحيحة'
+            };
+        }
+        
+    } catch (error) {
+        console.error('خطأ في التحقق من الدخول:', error);
+        return {
+            success: false,
+            message: 'حدث خطأ أثناء الاتصال بالخادم'
+        };
+    } finally {
+        showLoading(false);
+    }
+}
+
+// التحقق من تسجيل الدخول المخزن
+function checkStoredLogin() {
+    const storedUser = localStorage.getItem('adminUser');
+    if (storedUser) {
+        const userData = JSON.parse(storedUser);
+        if (userData.phone && userData.userstate === 'Admin') {
+            currentUser = userData;
+            showMainContent();
+            loadUsers();
+            return true;
+        }
+    }
+    return false;
+}
+
+// عرض المحتوى الرئيسي
+function showMainContent() {
+    document.getElementById('loginOverlay').style.display = 'none';
+    document.querySelector('.main-content').style.display = 'block';
+    updateUserBadge();
+}
+
+// تحديث شارة المستخدم
+function updateUserBadge() {
+    if (currentUser) {
+        const badge = document.getElementById('currentUserBadge');
+        const name = currentUser.username || currentUser.fullname || currentUser.phone || 'مسؤول';
+        badge.innerHTML = `<i class="fas fa-user-shield"></i> ${name}`;
+    }
+}
+
+// إخفاء رسائل الخطأ
+function hideErrorMessages() {
+    document.getElementById('loginError').style.display = 'none';
+    document.getElementById('notAdminError').style.display = 'none';
+}
+
+// تسجيل الدخول
+async function login() {
+    const phone = document.getElementById('loginPhone').value.trim();
+    const password = document.getElementById('loginPassword').value.trim();
+    
+    if (!phone || !password) {
+        alert('يرجى ملء جميع الحقول');
+        return;
+    }
+    
+    // تحقق من صيغة كلمة المرور
+    if (password.length < 6) {
+        alert('كلمة المرور يجب أن تكون 6 أحرف على الأقل');
+        return;
+    }
+    
+    if (phone.length < 8) {
+        alert('رقم الهاتف يجب أن يكون 8 أحرف على الأقل');
+        return;
+    }
+    
+    // تعطيل زر الدخول وإظهار حالة التحميل
+    const loginBtn = document.getElementById('loginBtn');
+    const originalText = loginBtn.textContent;
+    loginBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري التحقق...';
+    loginBtn.disabled = true;
+    
+    hideErrorMessages();
+    
+    try {
+        // التحقق من بيانات الدخول من Google Sheets
+        const result = await verifyLoginFromGoogleSheets(phone, password);
+        
+        if (result.success) {
+            // التحقق من حالة المستخدم
+            if (result.userData.userstate === 'Admin') {
+                // حفظ بيانات المستخدم
+                currentUser = result.userData;
+                currentUser.phone = phone;
+                
+                // حفظ في localStorage
+                localStorage.setItem('adminUser', JSON.stringify(currentUser));
+                
+                // عرض المحتوى الرئيسي
+                showMainContent();
+                loadUsers();
+                
+                // إظهار رسالة نجاح
+                setTimeout(() => {
+                    alert('✅ تم تسجيل الدخول بنجاح!');
+                }, 500);
+            } else {
+                document.getElementById('notAdminError').style.display = 'block';
+                document.getElementById('notAdminError').textContent = 
+                    '⚠️ ليس لديك صلاحية الدخول لهذه الصفحة. المسموح للمشرفين فقط.';
+            }
+        } else {
+            document.getElementById('loginError').style.display = 'block';
+            document.getElementById('loginError').textContent = 
+                '❌ ' + (result.message || 'خطأ في رقم الهاتف أو كلمة المرور');
+        }
+        
+    } catch (error) {
+        console.error('خطأ في عملية الدخول:', error);
+        alert('حدث خطأ أثناء تسجيل الدخول. يرجى المحاولة مرة أخرى.');
+    } finally {
+        // إعادة تعيين الزر
+        loginBtn.innerHTML = '<i class="fas fa-sign-in-alt"></i> دخول';
+        loginBtn.disabled = false;
+    }
+}
+
+// تسجيل الخروج
+function logout() {
+    if (confirm('هل أنت متأكد من تسجيل الخروج؟')) {
+        localStorage.removeItem('adminUser');
+        currentUser = null;
+        location.reload();
+    }
+}
+
+// تحميل المستخدمين
+async function loadUsers() {
+    if (!currentUser || currentUser.userstate !== 'Admin') {
+        return;
+    }
+    
+    showLoading(true, 'جاري تحميل بيانات المستخدمين...');
+
+    try {
+        const response = await fetch(GET_USERS_SCRIPT);
+        const result = await response.json();
+
+        if (!result.success) {
+            alert('فشل تحميل البيانات');
+            return;
+        }
+
+        renderUsers(result);
+
+    } catch (err) {
+        alert('فشل الاتصال بالخادم');
+        console.error(err);
+    } finally {
+        showLoading(false);
+    }
+}
+
+function renderUsers(res) {
+    if (!res.success) {
+        alert('فشل تحميل البيانات: ' + (res.message || 'خطأ غير معروف'));
+        return;
+    }
+
+    users = res.data;
+    const tbody = document.getElementById('usersTableBody');
+    tbody.innerHTML = '';
+
+    users.forEach((u, i) => {
+        // التأكد من وجود جميع الحقول
+        const userData = {
+            ID: u.ID || u.id || '',
+            fullname: u.fullname || u.name || u.الاسم || '',
+            signupPhone: u.signupPhone || u.phone || u.الهاتف || '',
+            userstate: u.userstate || u.userState || u.حالة_المستخدم || 'User', // القيمة الافتراضية
+            state: u.state || u.status || u.الحالة || '',
+            signupPassword: u.signupPassword || u.password || '',
+            locationAddress: u.locationAddress || u.address || u.العنوان || '',
+            TotalQuantity: u.TotalQuantity || u.total || 0,
+            ActiveNo: u.ActiveNo || u.active || 0,
+            UnActiveNo: u.UnActiveNo || u.unactive || 0,
+            ExpiredNo: u.ExpiredNo || u.expired || 0,
+            DeleteNo: u.DeleteNo || u.delete || 0,
+            AddNo: u.AddNo || u.add || 0
+        };
+
+        // خيارات القائمة المنسدلة
+        const userstateOptions = ['User', 'Admin', 'Employer', 'Delete'];
+        const selectOptions = userstateOptions.map(option => 
+            `<option value="${option}" ${userData.userstate === option ? 'selected' : ''}>
+                ${option}
+            </option>`
+        ).join('');
+
+        tbody.innerHTML += `
+        <tr>
+            <td>${userData.ID}</td>
+            <td contenteditable="true">${userData.fullname}</td>
+            <td contenteditable="true">${userData.signupPhone}</td>
+            <td>
+                <select class="userstate-select" data-id="${userData.ID}" style="width: 100%; padding: 5px;">
+                    ${selectOptions}
+                </select>
+            </td>
+            <td contenteditable="true">${userData.state}</td>
+            <td contenteditable="true">${userData.signupPassword}</td>
+            <td contenteditable="true">${userData.locationAddress}</td>
+            <td contenteditable="true">${userData.TotalQuantity}</td>
+            <td contenteditable="true">${userData.ActiveNo}</td>
+            <td contenteditable="true">${userData.UnActiveNo}</td>
+            <td contenteditable="true">${userData.ExpiredNo}</td>
+            <td contenteditable="true">${userData.DeleteNo}</td>
+            <td contenteditable="true">${userData.AddNo}</td>
+            <td>
+                <button class="save-btn" onclick="saveUser(${i})">
+                    <i class="fas fa-save"></i> حفظ
+                </button>
+                <button class="delete-btn" onclick="deleteUser('${userData.ID}')">
+                    <i class="fas fa-trash"></i> حذف
+                </button>
+            </td>
+        </tr>`;
+    });
+}
+
+function filterTable() {
+    const v = document.getElementById('searchInput').value.toLowerCase();
+    document.querySelectorAll('tbody tr').forEach(tr => {
+        const id = tr.children[0].innerText.toLowerCase();
+        const name = tr.children[1].innerText.toLowerCase();
+        const phone = tr.children[2].innerText.toLowerCase();
+        
+        tr.style.display = (id.includes(v) || name.includes(v) || phone.includes(v)) 
+            ? '' 
+            : 'none';
+    });
+}
+
+async function saveUser(index) {
+    const row = document.querySelectorAll('#usersTableBody tr')[index];
+    const cells = row.querySelectorAll('td');
+    const userstateSelect = row.querySelector('.userstate-select');
+
+    const payload = {
+        action: "update",
+        ID: cells[0].innerText.trim(),
+        fullname: cells[1].innerText.trim(),
+        signupPhone: cells[2].innerText.trim(),
+        userstate: userstateSelect ? userstateSelect.value.trim() : 'User', // الحقل الجديد
+        state: cells[4].innerText.trim(), // تم تغيير الفهرس إلى 4
+        signupPassword: cells[5].innerText.trim(), // تم تغيير الفهرس إلى 5
+        locationAddress: cells[6].innerText.trim(), // تم تغيير الفهرس إلى 6
+        TotalQuantity: cells[7].innerText.trim(), // تم تغيير الفهرس إلى 7
+        ActiveNo: cells[8].innerText.trim(), // تم تغيير الفهرس إلى 8
+        UnActiveNo: cells[9].innerText.trim(), // تم تغيير الفهرس إلى 9
+        ExpiredNo: cells[10].innerText.trim(), // تم تغيير الفهرس إلى 10
+        DeleteNo: cells[11].innerText.trim(), // تم تغيير الفهرس إلى 11
+        AddNo: cells[12].innerText.trim() // تم تغيير الفهرس إلى 12
+    };
+
+    if (!confirm('هل تريد حفظ التعديلات؟')) {
+        return;
+    }
+
+    showLoading(true, 'جاري حفظ التعديلات...');
+
+    try {
+        const res = await fetch(GET_USERSUPDele_SCRIPT, {
+            method: "POST",
+            body: JSON.stringify(payload)
+        });
+
+        const text = await res.text();
+        console.log("SAVE RESPONSE:", text);
+
+        const result = JSON.parse(text);
+
+        if (result.success) {
+            alert("✅ تم حفظ التعديلات بنجاح");
+            loadUsers(); // إعادة تحميل البيانات للتأكد من المزامنة
+        } else {
+            alert("❌ فشل الحفظ: " + result.error);
+        }
+
+    } catch (err) {
+        console.error(err);
+        alert("❌ فشل الاتصال بالسيرفر");
+    } finally {
+        showLoading(false);
+    }
+}
+
+async function deleteUser(id) {
+    if (!confirm("⚠️ هل أنت متأكد من حذف هذا المستخدم؟")) return;
+
+    showLoading(true, 'جاري حذف المستخدم...');
+
+    try {
+        const res = await fetch(GET_USERSUPDele_SCRIPT, {
+            method: "POST",
+            body: JSON.stringify({
+                action: "delete",
+                ID: id
+            })
+        });
+
+        const text = await res.text();
+        console.log("DELETE RESPONSE:", text);
+
+        const result = JSON.parse(text);
+
+        if (result.success) {
+            alert("🗑 تم حذف المستخدم بنجاح");
+            loadUsers();
+        } else {
+            alert("❌ فشل الحذف: " + result.error);
+        }
+
+    } catch (err) {
+        console.error(err);
+        alert("❌ فشل الاتصال بالسيرفر");
+    } finally {
+        showLoading(false);
+    }
+}
+
+// إضافة مستمعي الأحداث
+document.addEventListener('DOMContentLoaded', function() {
+    // التحقق من تسجيل الدخول المخزن
+    if (!checkStoredLogin()) {
+        document.getElementById('loginOverlay').style.display = 'flex';
+    }
+    
+    // زر تسجيل الدخول
+    document.getElementById('loginBtn').addEventListener('click', login);
+    
+    // زر تسجيل الخروج
+    document.getElementById('logoutBtn').addEventListener('click', logout);
+    
+    // تسجيل الدخول بالضغط على Enter
+    document.getElementById('loginPassword').addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+            login();
+        }
+    });
+    
+    // البحث الفوري
+    document.getElementById('searchInput').addEventListener('input', filterTable);
+    
+    // تفعيل خاصية حفظ بالضغط على Ctrl+S في الخلايا القابلة للتعديل
+    document.addEventListener('keydown', function(e) {
+        if (e.ctrlKey && e.key === 's') {
+            e.preventDefault();
+            const activeElement = document.activeElement;
+            if (activeElement.hasAttribute('contenteditable')) {
+                const row = activeElement.closest('tr');
+                const rows = Array.from(document.querySelectorAll('#usersTableBody tr'));
+                const index = rows.indexOf(row);
+                if (index !== -1) {
+                    saveUser(index);
+                }
+            }
+        }
+    });
+    
+    // تلميح للمستخدمين
+    setTimeout(() => {
+        if (!currentUser && document.getElementById('loginOverlay').style.display === 'flex') {
+            console.log('لوحة الإدارة - تحتاج لتسجيل الدخول بحساب مشرف');
+        }
+    }, 1000);
+});
+</script>
+
+</body>
+</html>
